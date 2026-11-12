@@ -1,0 +1,75 @@
+import time
+import numpy as np
+
+
+def brute_force_closest_pair(points):
+    # The Brute Force method to find the closest pair of points in a set of points.
+    # This function takes a NumPy array of points as input and returns the closest pair of points.
+    # Runtime complexity: O(n^2), where n is the number of points.
+
+    # initialize min_distance to a large value
+    min_distance = float('inf')
+
+    # Iterate through all pairs of points to find the closest pair
+    for i in range((points.shape[0])):
+
+        # Iterate through all points after the current point to avoid duplicate pairs
+        for j in range(i + 1, points.shape[0]):
+
+            # Calculate the distance between the two points
+            distance = np.linalg.norm(points[i] - points[j])
+
+            # Update the closest pair if the current distance is smaller than the minimum distance found so far
+            if distance < min_distance:
+                min_distance = distance
+                closest_pair = (points[i], points[j])
+
+    return closest_pair, min_distance
+
+def divide_and_conquer_closest_pair(points):
+    pass
+
+def main():
+
+    # Set a random seed for reproducibility
+    rng = np.random.default_rng(seed=42)
+
+    # Test the brute-force method for different values of n
+    for n in [1000, 2000, 3000, 4000, 5000]: 
+
+        # Initialize variables to store the total runtime and results for each value of n
+        times = 0
+        results = []
+
+        # Run the brute-force method 5 times for each value of n to get an average runtime
+        for i in range(5):
+
+            # Generate n random points in 2D space
+            points = rng.uniform(0, 1000, size=(n, 2))
+
+            # Get the runtime for finding the closest pair of points using the brute-force method
+            start = time.perf_counter()
+            closest_pair, min_distance = brute_force_closest_pair(points)
+            end = time.perf_counter()
+
+            # Calculate the elapsed time in milliseconds and printing it
+            elapsed_ms = (end - start) * 1000
+            print(f"Brute force took {elapsed_ms:.3f} ms")
+            times += elapsed_ms
+
+            # Print the closest pair of points and the minimum distance
+            print("Closest pair of points:", closest_pair)
+            print("Minimum distance:", min_distance)
+
+        # Calculate the average runtime for finding the closest pair of points using the brute-force method
+        average_time = times / 5
+        print(f"Average time for n={n}: {average_time:.3f} ms")
+        results.append((n, average_time))
+
+        # Find the closest pair of points using the divide-and-conquer method
+        # closest_pair_dc = divide_and_conquer_closest_pair(points)
+        # print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
+    
+
+if __name__ == "__main__":
+    main()
