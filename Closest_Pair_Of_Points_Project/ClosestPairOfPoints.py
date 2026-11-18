@@ -1,6 +1,6 @@
 import time
 import numpy as np
-
+import math
 
 def brute_force_closest_pair(points):
     # The Brute Force method to find the closest pair of points in a set of points.
@@ -26,8 +26,73 @@ def brute_force_closest_pair(points):
 
     return closest_pair, min_distance
 
-def divide_and_conquer_closest_pair(points):
-    pass
+def dist(P1, P2):
+    return math.sqrt((P1[0] - P2[0])**2 + (P1[1] - P2[1])**2)
+
+def find_closest_pair_manually(P):
+    min_distance = float('inf')
+    p0, p1 = None, None
+    for i in range(len(P)):
+        for j in range(i + 1, len(P)):
+            distance = dist(P[i], P[j])
+            if(distance < min_distance):
+                min_distance = distance
+                p0, p1 = P[i], P[j]
+    return p0, p1
+
+def find_strip_distance(L, Py, delta):
+    Sy = [p for p in Py if abs(p[0] - L[0]) < delta]
+    closest_pair = (None, None)
+    min_distance = delta   # only pairs strictly closer than delta matter
+
+    for i in range(len(Sy)):
+        for j in range(i + 1, len(Sy)):
+            if (Sy[j][1] - Sy[i][1]) >= min_distance:
+                break
+            distance = dist(Sy[i], Sy[j])
+            if(distance < min_distance):
+                closest_pair = Sy[i], Sy[j]
+                min_distance = distance
+
+    return closest_pair
+
+def divide_and_conquer_closest_pair_rec(Px, Py):
+    if len(Px) <= 3:
+        return find_closest_pair_manually(Px)
+
+    mid = len(Px) // 2
+    Qx = Px[:mid]
+    Rx = Px[mid:] 
+
+    in_Q = {id(p) for p in Qx}
+    Qy = [p for p in Py if id(p) in in_Q]
+    Ry = [p for p in Py if id(p) not in in_Q]
+
+    q0, q1 = divide_and_conquer_closest_pair_rec(Qx, Qy)
+    r0, r1 = divide_and_conquer_closest_pair_rec(Rx, Ry)
+
+    if dist(q0, q1) <= dist(r0, r1):
+        best0, best1 = q0, q1
+    else:
+        best0, best1 = r0, r1
+    delta = dist(best0, best1)
+
+    line_x_coord = Qx[-1]   # rightmost point of Q defines the dividing line L
+
+    s0, s1 = find_strip_distance(line_x_coord, Py, delta)
+
+    if s0 is not None:      # strip only returns a pair if it beats delta
+        return s0, s1
+    return best0, best1
+
+def divide_and_conquer_closest_pair(P):
+    points = [tuple(p) for p in np.asarray(P).tolist()]   # plain Python tuples
+    if len(points) < 2:
+        raise ValueError("Need at least 2 points")
+    Px = sorted(points, key=lambda p: p[0])   # Sorted by first element (x)
+    Py = sorted(Px, key=lambda p: p[1])       # Sorted by second element (y); same objects as Px
+    p0, p1 = divide_and_conquer_closest_pair_rec(Px, Py)
+    return p0, p1
 
 def main():
 
