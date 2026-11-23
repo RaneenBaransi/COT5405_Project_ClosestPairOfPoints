@@ -103,7 +103,8 @@ def main():
     for n in [1000, 2000, 3000, 4000, 5000]: 
 
         # Initialize variables to store the total runtime and results for each value of n
-        times = 0
+        times_bf = 0
+        times_dc = 0
         results = []
 
         # Run the brute-force method 5 times for each value of n to get an average runtime
@@ -120,20 +121,28 @@ def main():
             # Calculate the elapsed time in milliseconds and printing it
             elapsed_ms = (end - start) * 1000
             print(f"Brute force took {elapsed_ms:.3f} ms")
-            times += elapsed_ms
+            times_bf += elapsed_ms
 
             # Print the closest pair of points and the minimum distance
-            print("Closest pair of points:", closest_pair)
+            print("Closest pair of points (Brute Force):", closest_pair)
             print("Minimum distance:", min_distance)
 
-        # Calculate the average runtime for finding the closest pair of points using the brute-force method
-        average_time = times / 5
-        print(f"Average time for n={n}: {average_time:.3f} ms")
-        results.append((n, average_time))
+            start = time.perf_counter()
+            closest_pair_dc = divide_and_conquer_closest_pair(points)
+            end = time.perf_counter()
 
-        # Find the closest pair of points using the divide-and-conquer method
-        # closest_pair_dc = divide_and_conquer_closest_pair(points)
-        # print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
+            elapsed_ms_dc = (end - start) * 1000
+            print(f"Divide and conquer took {elapsed_ms_dc:.3f} ms")
+            times_dc += elapsed_ms_dc
+            print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
+
+        # Calculate the average runtime for finding the closest pair of points using the brute-force method
+        average_time_bf = times_bf / 5
+        average_time_dc = times_dc / 5
+        print(f"Average brute-force time for n={n}: {average_time_bf:.3f} ms")
+        print(f"Average divide-and-conquer time for n={n}: {average_time_dc:.3f} ms")
+        results.append((n, average_time_bf, average_time_dc))
+
     
 
 if __name__ == "__main__":
