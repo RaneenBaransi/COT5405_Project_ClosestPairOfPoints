@@ -1,8 +1,10 @@
+# %% Imports and algorithm definitions
 import csv
 import time
 import matplotlib.pyplot as plt
 import numpy as np
 import math
+from pathlib import Path
 
 def brute_force_closest_pair(points):
     # The Brute Force method to find the closest pair of points in a set of points.
@@ -96,14 +98,24 @@ def divide_and_conquer_closest_pair(P):
     p0, p1 = divide_and_conquer_closest_pair_rec(Px, Py)
     return p0, p1
 
-def main():
+def run_benchmark():
 
     # Set a random seed for reproducibility
     rng = np.random.default_rng(seed=42)
     results = []
 
+    # Defining test cases for benchmarking
+    test_cases = np.arange(1000, 15001, 1000)
+
+    # Write every individual run to a CSV as it finishes (flushed row by row),
+    # so the values are kept even if the benchmark is interrupted partway through
+    runs_file = open(RUNS_CSV, "w", newline="", encoding="utf-8")
+    runs_writer = csv.writer(runs_file)
+    runs_writer.writerow(["n", "run", "brute_force_ms", "divide_and_conquer_ms"])
+    runs_file.flush()
+
     # Test the brute-force method for different values of n
-    for n in [1000, 2000, 3000, 4000, 5000]: 
+    for n in test_cases:
 
         # Initialize variables to store the total runtime and results for each value of n
         times_bf = 0
@@ -136,6 +148,10 @@ def main():
             elapsed_ms_dc = (end - start) * 1000
             print(f"Divide and conquer took {elapsed_ms_dc:.3f} ms")
             times_dc += elapsed_ms_dc
+
+            # Save this run's times right away
+            runs_writer.writerow([n, i + 1, elapsed_ms, elapsed_ms_dc])
+            runs_file.flush()
             #print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
 
         # Calculate the average runtime for finding the closest pair of points using the brute-force method
@@ -145,27 +161,55 @@ def main():
         print(f"Average divide-and-conquer time for n={n}: {average_time_dc:.3f} ms")
         results.append((n, average_time_bf, average_time_dc))
 
+    runs_file.close()
+    print(f"Saved individual run times to {RUNS_CSV}")
+
     # Save the benchmark averages to a CSV file
-    output_path = "benchmark_averages.csv"
-    with open(output_path, "w", newline="", encoding="utf-8") as output_file:
+    with open(RESULTS_CSV, "w", newline="", encoding="utf-8") as output_file:
         writer = csv.writer(output_file)
         writer.writerow(["n", "brute_force_avg_ms", "divide_and_conquer_avg_ms"])
         writer.writerows(results)
-    print(f"Saved benchmark averages to {output_path}")
+    print(f"Saved benchmark averages to {RESULTS_CSV}")
 
-    # Plot the benchmark results, with the number of points on the x-axis and the average runtime on the y-axis
-    # The plot will show two lines, one for the brute-force method and one for the divide-and-conquer method, allowing for a visual comparison of their performance.
-    sizes, brute_force_ms, divide_and_conquer_ms = zip(*results)
-    fig, ax = plt.subplots()
+    return results
+
+def load_results(path):
+    # Read the benchmark averages back from the CSV file written by run_benchmark()
+    with open(path, newline="", encoding="utf-8") as input_file:
+        reader = csv.reader(input_file)
+        next(reader)  # skip header
+        return [(int(n), float(bf), float(dc)) for n, bf, dc in reader]
+
+# Keep output files next to this script, regardless of which folder Python was started from
+OUTPUT_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+RESULTS_CSV = OUTPUT_DIR / "benchmark_averages.csv"
+RUNTIME_PLOT = OUTPUT_DIR / "benchmark_runtime.png"
+RUNS_CSV = OUTPUT_DIR / "benchmark_runs.csv"
+
+# %% Run the benchmark (slow) - only re-run this when the algorithms or test sizes change
+if __name__ == "__main__":
+    run_benchmark()
+
+# %% Plot the results - tweak and re-run this cell freely; it reads the saved CSV instead of re-running the benchmark
+# The plot shows one line for the brute-force method and one for the divide-and-conquer method,
+# with the number of points on the x-axis and the average runtime on the y-axis.
+if __name__ == "__main__":
+    sizes, brute_force_ms, divide_and_conquer_ms = zip(*load_results(RESULTS_CSV))
+    fig, ax = plt.subplots(figsize=(10, 6))
     ax.plot(sizes, brute_force_ms, "o-", label="Brute force")
     ax.plot(sizes, divide_and_conquer_ms, "s-", label="Divide and conquer")
     ax.set(xlabel="Number of points (n)", ylabel="Average runtime (ms)")
+    
+    # Log Y axes: O(n^2) shows up as a line with slope ~2, O(n log n) with slope just above 1
+    ax.set_yscale("log")
+    # Label the x-axis with the actual n values instead of 10^3, 2x10^3, ...
+    ax.set_xticks(sizes)
+    ax.set_xticklabels([str(n) for n in sizes])
+    ax.grid(True, which="both")
     ax.legend()
     fig.tight_layout()
-    fig.savefig("benchmark_runtime.png", dpi=200)
+    fig.savefig(RUNTIME_PLOT, dpi=200)
+    ax.set_title("Closest Pair of Points Benchmark")
+    print(f"Saved plot to {RUNTIME_PLOT}")
     plt.show()
-
-    
-
-if __name__ == "__main__":
-    main()
+# %%
