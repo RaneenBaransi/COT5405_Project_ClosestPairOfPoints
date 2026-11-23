@@ -1,4 +1,6 @@
+import csv
 import time
+import matplotlib.pyplot as plt
 import numpy as np
 import math
 
@@ -98,6 +100,7 @@ def main():
 
     # Set a random seed for reproducibility
     rng = np.random.default_rng(seed=42)
+    results = []
 
     # Test the brute-force method for different values of n
     for n in [1000, 2000, 3000, 4000, 5000]: 
@@ -105,7 +108,6 @@ def main():
         # Initialize variables to store the total runtime and results for each value of n
         times_bf = 0
         times_dc = 0
-        results = []
 
         # Run the brute-force method 5 times for each value of n to get an average runtime
         for i in range(5):
@@ -124,8 +126,8 @@ def main():
             times_bf += elapsed_ms
 
             # Print the closest pair of points and the minimum distance
-            print("Closest pair of points (Brute Force):", closest_pair)
-            print("Minimum distance:", min_distance)
+            #print("Closest pair of points (Brute Force):", closest_pair)
+            #print("Minimum distance:", min_distance)
 
             start = time.perf_counter()
             closest_pair_dc = divide_and_conquer_closest_pair(points)
@@ -134,7 +136,7 @@ def main():
             elapsed_ms_dc = (end - start) * 1000
             print(f"Divide and conquer took {elapsed_ms_dc:.3f} ms")
             times_dc += elapsed_ms_dc
-            print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
+            #print("Closest pair of points (Divide and Conquer):", closest_pair_dc)
 
         # Calculate the average runtime for finding the closest pair of points using the brute-force method
         average_time_bf = times_bf / 5
@@ -142,6 +144,26 @@ def main():
         print(f"Average brute-force time for n={n}: {average_time_bf:.3f} ms")
         print(f"Average divide-and-conquer time for n={n}: {average_time_dc:.3f} ms")
         results.append((n, average_time_bf, average_time_dc))
+
+    # Save the benchmark averages to a CSV file
+    output_path = "benchmark_averages.csv"
+    with open(output_path, "w", newline="", encoding="utf-8") as output_file:
+        writer = csv.writer(output_file)
+        writer.writerow(["n", "brute_force_avg_ms", "divide_and_conquer_avg_ms"])
+        writer.writerows(results)
+    print(f"Saved benchmark averages to {output_path}")
+
+    # Plot the benchmark results, with the number of points on the x-axis and the average runtime on the y-axis
+    # The plot will show two lines, one for the brute-force method and one for the divide-and-conquer method, allowing for a visual comparison of their performance.
+    sizes, brute_force_ms, divide_and_conquer_ms = zip(*results)
+    fig, ax = plt.subplots()
+    ax.plot(sizes, brute_force_ms, "o-", label="Brute force")
+    ax.plot(sizes, divide_and_conquer_ms, "s-", label="Divide and conquer")
+    ax.set(xlabel="Number of points (n)", ylabel="Average runtime (ms)")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig("benchmark_runtime.png", dpi=200)
+    plt.show()
 
     
 
