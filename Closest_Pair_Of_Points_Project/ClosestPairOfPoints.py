@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import math
 from pathlib import Path
+
 def dist(P1, P2):
     return math.sqrt((P1[0] - P2[0])**2 + (P1[1] - P2[1])**2)
 
@@ -13,7 +14,7 @@ def brute_force_closest_pair(points):
     # This function takes a NumPy array of points as input and returns the closest pair of points.
     # Runtime complexity: O(n^2), where n is the number of points.
 
-    P = [tuple(p) for p in np.asarray(points).tolist()]
+    point_tuples = [tuple(p) for p in np.asarray(points).tolist()]
     
     # initialize min_distance to a large value
     min_distance = float('inf')
@@ -25,7 +26,7 @@ def brute_force_closest_pair(points):
         for j in range(i + 1, points.shape[0]):
 
             # Calculate the distance between the two points
-            distance = dist(P[i], P[j])
+            distance = dist(point_tuples[i], point_tuples[j])
 
             # Update the closest pair if the current distance is smaller than the minimum distance found so far
             if distance < min_distance:
@@ -107,7 +108,6 @@ def warmup():
         points = rng.uniform(0, 1000, size=(WARMUP_N, 2))
         brute_force_closest_pair(points)
         
-
 def run_benchmark():
 
     # Set a random seed for reproducibility
