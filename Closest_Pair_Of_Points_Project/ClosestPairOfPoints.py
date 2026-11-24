@@ -5,15 +5,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 import math
 from pathlib import Path
+def dist(P1, P2):
+    return math.sqrt((P1[0] - P2[0])**2 + (P1[1] - P2[1])**2)
 
 def brute_force_closest_pair(points):
     # The Brute Force method to find the closest pair of points in a set of points.
     # This function takes a NumPy array of points as input and returns the closest pair of points.
     # Runtime complexity: O(n^2), where n is the number of points.
 
+    P = [tuple(p) for p in np.asarray(points).tolist()]
+    
     # initialize min_distance to a large value
     min_distance = float('inf')
-
+    closest_pair = (None, None)
     # Iterate through all pairs of points to find the closest pair
     for i in range((points.shape[0])):
 
@@ -21,7 +25,7 @@ def brute_force_closest_pair(points):
         for j in range(i + 1, points.shape[0]):
 
             # Calculate the distance between the two points
-            distance = np.linalg.norm(points[i] - points[j])
+            distance = dist(P[i], P[j])
 
             # Update the closest pair if the current distance is smaller than the minimum distance found so far
             if distance < min_distance:
@@ -29,9 +33,6 @@ def brute_force_closest_pair(points):
                 closest_pair = (points[i], points[j])
 
     return closest_pair, min_distance
-
-def dist(P1, P2):
-    return math.sqrt((P1[0] - P2[0])**2 + (P1[1] - P2[1])**2)
 
 def find_closest_pair_manually(P):
     min_distance = float('inf')
@@ -105,7 +106,7 @@ def run_benchmark():
     results = []
 
     # Defining test cases for benchmarking
-    test_cases = np.arange(1000, 15001, 1000)
+    test_cases = np.arange(1000, 10001, 1000)
 
     # Write every individual run to a CSV as it finishes (flushed row by row),
     # so the values are kept even if the benchmark is interrupted partway through
@@ -201,7 +202,7 @@ if __name__ == "__main__":
     ax.set(xlabel="Number of points (n)", ylabel="Average runtime (ms)")
     
     # Log Y axes: O(n^2) shows up as a line with slope ~2, O(n log n) with slope just above 1
-    ax.set_yscale("log")
+    #ax.set_yscale("log")
     # Label the x-axis with the actual n values instead of 10^3, 2x10^3, ...
     ax.set_xticks(sizes)
     ax.set_xticklabels([str(n) for n in sizes])
