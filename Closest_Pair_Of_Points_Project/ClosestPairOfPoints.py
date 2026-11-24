@@ -99,6 +99,15 @@ def divide_and_conquer_closest_pair(P):
     p0, p1 = divide_and_conquer_closest_pair_rec(Px, Py)
     return p0, p1
 
+def warmup():
+    rng = np.random.default_rng(seed=42)
+    # Perform a few dummy runs to warm up the system
+    for _ in range(5):
+        # Generate n random points in 2D space
+        points = rng.uniform(0, 1000, size=(WARMUP_N, 2))
+        brute_force_closest_pair(points)
+        
+
 def run_benchmark():
 
     # Set a random seed for reproducibility
@@ -186,9 +195,11 @@ OUTPUT_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Pat
 RESULTS_CSV = OUTPUT_DIR / "benchmark_averages.csv"
 RUNTIME_PLOT = OUTPUT_DIR / "benchmark_runtime.png"
 RUNS_CSV = OUTPUT_DIR / "benchmark_runs.csv"
+WARMUP_N = 5000
 
 # %% Run the benchmark (slow) - only re-run this when the algorithms or test sizes change
 if __name__ == "__main__":
+    warmup()
     run_benchmark()
 
 # %% Plot the results - tweak and re-run this cell freely; it reads the saved CSV instead of re-running the benchmark
