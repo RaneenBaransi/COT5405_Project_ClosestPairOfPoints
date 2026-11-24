@@ -181,6 +181,9 @@ def run_benchmark():
         writer.writerows(results)
     print(f"Saved benchmark averages to {RESULTS_CSV}")
 
+    # Generate theory vs simulated runtime tables for both algorithms
+    save_theory_vs_simulated_runtime_tables()
+
     return results
 
 def load_results(path):
@@ -195,23 +198,59 @@ OUTPUT_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Pat
 RESULTS_CSV = OUTPUT_DIR / "benchmark_averages.csv"
 RUNTIME_PLOT = OUTPUT_DIR / "benchmark_runtime.png"
 RUNS_CSV = OUTPUT_DIR / "benchmark_runs.csv"
+BRUTE_FORCE_THEORY_CSV = OUTPUT_DIR / "brute_force_theory_vs_simulated.csv"
+DIVIDE_AND_CONQUER_THEORY_CSV = OUTPUT_DIR / "divide_and_conquer_theory_vs_simulated.csv"
 WARMUP_N = 5000
 
-# %% Run the benchmark (slow) - only re-run this when the algorithms or test sizes change
-if __name__ == "__main__":
-    warmup()
-    run_benchmark()
+def runtime_theory_rows():
+    # Build rows of (n, simulated milliseconds, theory value, c) for each algorithm.
+    brute_force_rows = []
+    divide_and_conquer_rows = []
 
-# %% Plot the results - tweak and re-run this cell freely; it reads the saved CSV instead of re-running the benchmark
-# The plot shows one line for the brute-force method and one for the divide-and-conquer method,
-# with the number of points on the x-axis and the average runtime on the y-axis.
-if __name__ == "__main__":
+    # Read the benchmark averages from the CSV file and calculate the theoretical values and ratios for each algorithm.
+    for n, brute_force_ms, divide_and_conquer_ms in sorted(load_results(RESULTS_CSV)):
+        # Calculate the theoretical values for each algorithm based on the input size n.
+        brute_force_theory = n ** 2
+        divide_and_conquer_theory = n * math.log2(n)
+
+        # Append the calculated values to the respective rows for each algorithm.
+        brute_force_rows.append((n, brute_force_ms, brute_force_theory,
+                                 brute_force_ms / brute_force_theory))
+        divide_and_conquer_rows.append((n, divide_and_conquer_ms, divide_and_conquer_theory,
+                                       divide_and_conquer_ms / divide_and_conquer_theory))
+    return brute_force_rows, divide_and_conquer_rows
+
+
+def save_theory_vs_simulated_runtime_tables():
+    # Generate both theory vs simulated runtime CSVs from the saved benchmark averages
+    brute_force_rows, divide_and_conquer_rows = runtime_theory_rows()
+
+    # Save the theory vs simulated runtime CSVs for both algorithms, including the maximum ratio of simulated runtime to theoretical values.
+    tables = (
+        (BRUTE_FORCE_THEORY_CSV, "theory_n_squared", brute_force_rows),
+        (DIVIDE_AND_CONQUER_THEORY_CSV, "theory_n_log2_n", divide_and_conquer_rows),
+    )
+
+    # For each algorithm, find the maximum ratio of simulated runtime to theoretical value and save the results to a CSV file.
+    for output_path, theory_header, rows in tables:
+        max_row = max(rows, key=lambda row: row[3])
+        with output_path.open("w", newline="", encoding="utf-8") as output_file:
+            writer = csv.writer(output_file)
+            writer.writerow(["n", "sim_rt_ms", theory_header, "c=sim/theory"])
+            writer.writerows(rows)
+            writer.writerow([max_row[0], "", "max c", max_row[3]])
+        print(f"Saved theory vs simulated runtime table to {output_path}")
+
+
+def plot_benchmark_runtimes():
+
+    # Plot the average runtimes of the two algorithms from the saved benchmark averages CSV
     sizes, brute_force_ms, divide_and_conquer_ms = zip(*load_results(RESULTS_CSV))
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.plot(sizes, brute_force_ms, "o-", label="Brute force")
     ax.plot(sizes, divide_and_conquer_ms, "s-", label="Divide and conquer")
     ax.set(xlabel="Number of points (n)", ylabel="Average runtime (ms)")
-    
+
     # Log Y axes: O(n^2) shows up as a line with slope ~2, O(n log n) with slope just above 1
     #ax.set_yscale("log")
     # Label the x-axis with the actual n values instead of 10^3, 2x10^3, ...
@@ -223,5 +262,62 @@ if __name__ == "__main__":
     fig.savefig(RUNTIME_PLOT, dpi=200)
     ax.set_title("Closest Pair of Points Benchmark")
     print(f"Saved plot to {RUNTIME_PLOT}")
+    return fig
+
+
+def plot_runtime_vs_theory():
+    # Plot simulated runtimes and scaled theory from the two saved theory tables.
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    comparisons = (
+        ("Brute force", BRUTE_FORCE_THEORY_CSV, r"$c_{max}n^2$"),
+        ("Divide and conquer", DIVIDE_AND_CONQUER_THEORY_CSV, r"$c_{max}n\log_2 n$"),
+    )
+
+    for ax, (name, path, theory_label) in zip(axes, comparisons):
+        with path.open(newline="", encoding="utf-8") as input_file:
+            reader = csv.reader(input_file)
+            next(reader)  # Skip the header.
+            rows = [row for row in reader if row]
+
+        # The final row stores the multiplier for every data row in this table.
+        if len(rows) < 2 or rows[-1][2:3] != ["max c"]:
+            raise ValueError(f"Expected runtime rows and a max c footer in {path}")
+        c_max = float(rows[-1][3])
+        sizes, simulated_ms, theory_values = zip(*(
+            (int(n), float(simulated), float(theory))
+            for n, simulated, theory, _ in rows[:-1]
+        ))
+        # Use the same multiplier at every size to put theory on the millisecond scale.
+        scaled_theory_ms = [c_max * theory for theory in theory_values]
+        ax.plot(sizes, simulated_ms, "o-", label="Simulated average")
+        ax.plot(sizes, scaled_theory_ms, "--", label=theory_label)
+        ax.set(title=name, xlabel="Number of points (n)", ylabel="Average runtime (ms)")
+        ax.grid(alpha=0.25)
+        ax.legend()
+
+    fig.tight_layout()
+    output_path = OUTPUT_DIR / "benchmark_runtime_vs_theory.png"
+    fig.savefig(output_path, dpi=200)
+    print(f"Saved plot to {output_path}")
+    return fig
+
+
+# %% Run the benchmark (slow) - only re-run this when the algorithms or test sizes change
+if __name__ == "__main__":
+    warmup()
+    run_benchmark()
+
+# %% Plot the results - tweak and re-run this cell freely; it reads the saved CSV instead of re-running the benchmark
+# The plot shows one line for the brute-force method and one for the divide-and-conquer method,
+# with the number of points on the x-axis and the average runtime on the y-axis.
+if __name__ == "__main__":
+
+    # Plot the average runtimes of the two algorithms from the saved benchmark averages CSV
+    plot_benchmark_runtimes()
+
+    # Plot runtimes and scaled theory from the two saved theory vs simulated runtime tables
+    plot_runtime_vs_theory()
+
+    # Show the plots
     plt.show()
 # %%
