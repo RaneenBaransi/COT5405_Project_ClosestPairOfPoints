@@ -263,9 +263,9 @@ def plot_benchmark_runtimes():
     ax.set_xticklabels([str(n) for n in sizes])
     ax.grid(True, which="both")
     ax.legend()
+    ax.set_title("Closest Pair of Points Benchmark")
     fig.tight_layout()
     fig.savefig(RUNTIME_PLOT, dpi=200)
-    ax.set_title("Closest Pair of Points Benchmark")
     print(f"Saved plot to {RUNTIME_PLOT}")
     return fig
 
