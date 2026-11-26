@@ -301,7 +301,7 @@ def plot_runtime_vs_theory():
         ax.legend()
 
     fig.tight_layout()
-    output_path = OUTPUT_DIR / "benchmark_runtime_vs_theory.png"
+    output_path = IMAGES_DIR / "benchmark_runtime_vs_theory.png"
     fig.savefig(output_path, dpi=200)
     print(f"Saved plot to {output_path}")
     return fig
